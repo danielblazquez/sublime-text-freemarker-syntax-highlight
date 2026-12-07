@@ -1,0 +1,189 @@
+%YAML 1.2
+---
+name: FreeMarker
+file_extensions: [ftl, ftlx, ftlh]
+scope: text.html.ftl
+version: 2
+extends: Packages/HTML/HTML.sublime-syntax
+
+contexts:
+  prototype:
+    - meta_prepend: true
+    - include: ftl-constructs
+
+  tag-attribute-value-content:
+    - meta_prepend: true
+    - include: ftl-interpolation-start
+
+  strings-common-content:
+    - meta_prepend: true
+    - include: ftl-interpolation-start
+
+  cdata-content:
+    - meta_prepend: true
+    - include: ftl-interpolation-start
+
+  ftl-constructs:
+    - match: '<#--'
+      scope: punctuation.definition.comment.begin.ftl
+      push: ftl-angle-comment
+    - match: '\[#--'
+      scope: punctuation.definition.comment.begin.ftl
+      push: ftl-square-comment
+    - match: '([<\[])(/)(#)([A-Za-z_][\w.]*)\s*([>\]])'
+      scope: meta.tag.ftl
+      captures:
+        1: punctuation.definition.tag.begin.ftl
+        2: punctuation.definition.tag.ftl
+        3: punctuation.definition.tag.ftl
+        4: entity.name.function.ftl
+        5: punctuation.definition.tag.end.ftl
+    - match: '([<\[])(/)(@)([A-Za-z_][\w.]*)\s*([>\]])'
+      scope: meta.tag.ftl
+      captures:
+        1: punctuation.definition.tag.begin.ftl
+        2: punctuation.definition.tag.ftl
+        3: punctuation.definition.tag.ftl
+        4: entity.name.function.ftl
+        5: punctuation.definition.tag.end.ftl
+    - match: '([<\[])(#)([A-Za-z_]\w*)'
+      captures:
+        1: punctuation.definition.tag.begin.ftl
+        2: punctuation.definition.tag.ftl
+        3: entity.name.function.ftl
+      push: ftl-tag
+    - match: '([<\[])(@)([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)'
+      captures:
+        1: punctuation.definition.tag.begin.ftl
+        2: punctuation.definition.tag.ftl
+        3: entity.name.function.ftl
+      push: ftl-tag
+    - include: ftl-interpolation-start
+
+  ftl-interpolation-start:
+    - match: '(?:\$|#)\{'
+      scope: punctuation.definition.interpolation.begin.ftl
+      push: ftl-interpolation
+
+  ftl-angle-comment:
+    - clear_scopes: 1
+    - meta_scope: comment.block.ftl
+    - match: '-->'
+      scope: punctuation.definition.comment.end.ftl
+      pop: true
+
+  ftl-square-comment:
+    - clear_scopes: 1
+    - meta_scope: comment.block.ftl
+    - match: '--\]'
+      scope: punctuation.definition.comment.end.ftl
+      pop: true
+
+  ftl-tag:
+    - clear_scopes: 1
+    - meta_scope: meta.tag.ftl
+    - match: '/?[>\]]'
+      scope: punctuation.definition.tag.end.ftl
+      pop: true
+    - include: ftl-tag-identifier
+    - include: ftl-expression
+
+  ftl-interpolation:
+    - clear_scopes: 1
+    - meta_scope: meta.interpolation.ftl
+    - meta_content_scope: source.ftl.embedded
+    - match: '\}'
+      scope: punctuation.definition.interpolation.end.ftl
+      pop: true
+    - include: ftl-expression
+
+  ftl-tag-identifier:
+    - match: '\b(?!(?:as|in|gt|gte|lt|lte|true|false)\b)[A-Za-z_]\w*\b'
+      scope: variable.parameter.function.ftl
+
+  ftl-expression:
+    - match: '<#--'
+      scope: punctuation.definition.comment.begin.ftl
+      push: ftl-angle-comment
+    - match: '\[#--'
+      scope: punctuation.definition.comment.begin.ftl
+      push: ftl-square-comment
+    - match: '"'
+      scope: punctuation.definition.string.begin.ftl
+      push: ftl-double-string
+    - match: "'"
+      scope: punctuation.definition.string.begin.ftl
+      push: ftl-single-string
+    - match: '\{'
+      scope: punctuation.section.mapping.begin.ftl
+      push: ftl-mapping
+    - match: '\['
+      scope: punctuation.section.sequence.begin.ftl
+      push: ftl-sequence
+    - match: '\('
+      scope: punctuation.section.group.begin.ftl
+      push: ftl-group
+    - match: '(?:\$|#)\{'
+      scope: punctuation.definition.interpolation.begin.ftl
+      push: ftl-interpolation
+    - match: '\?\?'
+      scope: keyword.operator.exists.ftl
+    - match: '\?[A-Za-z_]\w*'
+      scope: support.function.builtin.ftl
+    - match: '\b(?:true|false)\b'
+      scope: constant.language.boolean.ftl
+    - match: '\b(?:as|in|gt|gte|lt|lte)\b'
+      scope: keyword.operator.word.ftl
+    - match: '\b\d+(?:\.\d+)?\b'
+      scope: constant.numeric.ftl
+    - match: '==|!=|>=|<=|&&|\|\||\.\.|[=+*/%!<>-]'
+      scope: keyword.operator.ftl
+    - match: ':'
+      scope: punctuation.separator.key-value.ftl
+    - match: '[,.]'
+      scope: punctuation.separator.ftl
+    - match: '[A-Za-z_]\w*'
+      scope: variable.other.ftl
+
+  ftl-double-string:
+    - meta_scope: string.quoted.double.ftl
+    - match: '\\.'
+      scope: constant.character.escape.ftl
+    - match: '(?:\$|#)\{'
+      scope: punctuation.definition.interpolation.begin.ftl
+      push: ftl-interpolation
+    - match: '"'
+      scope: punctuation.definition.string.end.ftl
+      pop: true
+
+  ftl-single-string:
+    - meta_scope: string.quoted.single.ftl
+    - match: '\\.'
+      scope: constant.character.escape.ftl
+    - match: '(?:\$|#)\{'
+      scope: punctuation.definition.interpolation.begin.ftl
+      push: ftl-interpolation
+    - match: "'"
+      scope: punctuation.definition.string.end.ftl
+      pop: true
+
+  ftl-mapping:
+    - meta_scope: meta.mapping.ftl
+    - match: '\}'
+      scope: punctuation.section.mapping.end.ftl
+      pop: true
+    - include: ftl-expression
+
+  ftl-sequence:
+    - meta_scope: meta.sequence.ftl
+    - match: '\]'
+      scope: punctuation.section.sequence.end.ftl
+      pop: true
+    - include: ftl-expression
+
+  ftl-group:
+    - meta_scope: meta.group.ftl
+    - match: '\)'
+      scope: punctuation.section.group.end.ftl
+      pop: true
+    - include: ftl-expression
